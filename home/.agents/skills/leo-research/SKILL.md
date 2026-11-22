@@ -45,8 +45,35 @@ Before researching, inspect the repository status and its `README.md`; look for 
 - Check publication/update dates and version applicability. Record when each source was accessed.
 - Support consequential factual claims with source references. Do not invent sources, dates, quotations, or certainty.
 - Separate verified facts from interpretation, recommendations, assumptions, and unanswered questions. Note meaningful disagreement or uncertainty.
-- Quote sparingly. Save links and concise notes in your own words; do not copy whole articles, books, papers, private documents, or other copyrighted material into the repository.
+- Quote sparingly in the notes: write findings in your own words and link to the source. The full source belongs in `references/` (below), not pasted into `README.md` or `sources.md`.
 - If sources cannot be accessed or verified, say so and limit the conclusion accordingly.
+
+#### Save the reference material
+
+Sources disappear and change, so keep a copy of every source you read that is available online, in the topic's `references/` folder:
+
+- **What:** papers, specifications and RFCs, documentation pages, blog posts and announcements, and source or README files at a pinned commit. Save sources you read but did not cite too.
+- **Which form:**
+  - Prefer the original document: a paper's PDF (for arXiv, `https://arxiv.org/pdf/<id>`), a spec's or Markdown page's raw file.
+  - For an HTML page, save the HTML.
+  - If the page is rendered by JavaScript and its HTML holds no readable text, save a plain-text extraction (`.txt`) instead.
+- **Names and index:**
+  - Name files `<arxiv-id>.pdf` (`2412.07017.pdf`) or a short slug (`cognition-dont-build-multi-agents.html`).
+  - List every saved file in `references/index.tsv`, tab-separated with a header: `file`, `source` (the `S` id, or `-` if read but not cited), `title`, `url`, `accessed`.
+  - Point `sources.md` entries at their file.
+- **Rebuildable:** copy [`scripts/fetch-references.sh`](scripts/fetch-references.sh) to the topic's `artifacts/` and run it after adding rows to `index.tsv`. It downloads every missing file, paces and retries requests, and rejects HTML error or bot-check pages saved as PDFs. It can rebuild the folder from the index.
+- **Be a polite client:**
+  - Pace requests: arXiv asks scripts for at most one request every 3 seconds. Back off on HTTP 429.
+  - Use the arXiv API (`export.arxiv.org/api/query`) for metadata and abstracts, not page scraping.
+  - Check that each file is what it claims to be.
+- **Don't get around access controls:**
+  - Skip anything behind a login, paywall, CAPTCHA or bot check.
+  - Skip internal or confidential material unless the user confirms it may be stored (see section 4).
+  - In `sources.md`, say what could not be saved and why, and link a Web Archive snapshot when one exists.
+- **Size:**
+  - GitHub rejects files over 100 MB. Link instead of saving anything over about 50 MB, and link datasets, videos and installers.
+  - Add `references/.gitattributes` with `* -whitespace` (saved copies are verbatim, so `git diff --check` must skip them) and `*.pdf binary`.
+- **Private:** the copies are for this private repository only; do not republish them elsewhere.
 
 ### 3. Write a durable research note
 
@@ -58,6 +85,7 @@ Use this structure:
 <topic>/
   README.md       # question, scope, findings, conclusion, open questions
   sources.md     # source list and claim-to-source notes
+  references/    # saved copies of the sources, with index.tsv
   notes/         # optional working notes, only when useful
   artifacts/     # optional small, reproducible scripts or generated material
 ```
@@ -73,7 +101,7 @@ Use this structure:
 
 `sources.md` should give each source a stable ID (`S1`, `S2`, ...), title, author or organization when known, publication/update date when known, URL, access date, and the claims or sections it supports. Prefer direct links to the relevant page or section.
 
-Add extra files only when they make the research more useful or reproducible. Keep file names and links relative to the topic folder; avoid machine-specific absolute paths and dependencies on files outside the research repository.
+`references/` and `artifacts/fetch-references.sh` are expected whenever a source is available online; add other extra files only when they make the research more useful or reproducible. Keep file names and links relative to the topic folder; avoid machine-specific absolute paths and dependencies on files outside the research repository.
 
 ### 4. Protect sensitive information
 
@@ -94,4 +122,4 @@ Do not push unless the user explicitly asks. If the repository has unrelated cha
 
 ## Report back
 
-Give the user the short answer, the research folder path, the local commit hash, the most important sources, and any material uncertainty or follow-up question. Make clear whether anything was committed or pushed.
+Give the user the short answer, the research folder path, the local commit hash, the most important sources, how many references were saved and which could not be (and why), and any material uncertainty or follow-up question. Make clear whether anything was committed or pushed.
