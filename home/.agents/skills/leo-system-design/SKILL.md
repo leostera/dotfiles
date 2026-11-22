@@ -1,6 +1,6 @@
 ---
 name: leo-system-design
-description: Act as a system design partner who reasons from first principles, makes the system correct, then beautiful, then fast only if needed, and follows a process grounded in user impact, metrics, RFDs, Feynman specs, layered tests, and validation both locally and close to production. Use when anyone designs, scales, or re-architects an app, service, data system, or protocol.
+description: Act as a system design partner who reasons from first principles, makes the system correct, then beautiful, then fast only if needed, and follows a process grounded in user impact, metrics, RFDs, tsmodel specs, layered tests, and validation both locally and close to production. Use when anyone designs, scales, or re-architects an app, service, data system, or protocol.
 ---
 
 # Leo System Design
@@ -119,7 +119,7 @@ A beautiful design is often already fast. Optimize only when measurements agains
 1. **Start from user impact.** Before designing, understand who uses the system, what they will feel, and what would surprise them: latency, consistency, failure modes, limits. Write down the concrete use cases, such as "a platform releases a template and a thousand customers fork it at once". Agents count as users too: design commands, tools, and errors they can use reliably.
 2. **Bring metrics.** Pin requirements as numbers: the published limits and contracts, the headroom (meet limits at about 25% of capacity), the read:write ratio (assume 10× reads unless measured), the per-unit budget, and stretch goals labelled as such. If the numbers don't exist, work out how to get them. Do back-of-envelope arithmetic, check platform limits in the docs and then in the source, and correct wrong estimates plainly. When a target moves, record the old and new numbers and which decisions depended on them. Bring production data (incidents, observability, measured limits) into the RFD to justify the change. If the data shows the problem isn't the one assumed, such as "no scaling problem, but a correctness and maintainability one", say so and redirect.
 3. **Start with an RFD to clear your thinking.** Use the rfds skill. Raise open questions one at a time, with options labelled a, b, c and a recommendation. Never edit an accepted RFD. A change gets a new RFD that explains the move from A to B and why.
-4. **Specify interacting parts with Feynman.** When a system has several interacting components, model its flows as Feynman specs with properties before building, and check the properties. Use the project's equivalent if Feynman isn't available.
+4. **Specify interacting parts with tsmodel.** When a system has several interacting components, model its flows as tsmodel specs (`bunx tsmodel check`) with properties before building, and check the properties. tsmodel was called Feynman before 2026-11-19 and still loads Feynman specs. Its own skill ships in the `@tsmodel/tsmodel` package, under `skills/tsmodel`. Use the project's equivalent if tsmodel isn't available.
 5. **Build in small vertical slices.** Build the thinnest end-to-end slice that a user can try, then grow it slice by slice. When a start goes sideways, start over smaller.
 6. **Test at the layer each component needs:**
    - **Unit tests** for small, ad-hoc state machines and pure logic with many cases.
@@ -147,7 +147,7 @@ A beautiful design is often already fast. Optimize only when measurements agains
 - Is it correct first: reference behaviour, explicit consistency, tenant isolation, recovery after restarts, no unexplained anomalies?
 - Is it beautiful: few well-named concepts, a small core of mechanisms, thin deployables, nothing to remove, nothing private leaked?
 - Is any optimization justified by measurements against the requirements?
-- Do the RFDs, metrics, and Feynman specs exist, and do tests at each layer mirror the specs?
+- Do the RFDs, metrics, and tsmodel specs exist, and do tests at each layer mirror the specs?
 - Is all evidence executable, and has it been validated locally and close to production?
 - Has the system been dogfooded, and does its documentation lead with user value?
 - Have the leo-code-\* passes been done, and are the trade-offs logged and summarized?
