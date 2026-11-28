@@ -91,31 +91,45 @@ Every repository gets its own directory. The main clone always lives in `main/` 
 
 - `main/` is the main clone even when the default branch is called something else (`master`, `trunk`). Keep it on the default branch; do not do feature work in it.
 - The worktree directory name is the branch name with `/` replaced by `-` (`feat/x` → `feat-x`), so every worktree is a direct sibling of `main/`. Never name a worktree `main`.
-- Derive paths from the main clone: `<repo-dir>` is `$(dirname <main-clone>)` and a worktree goes at `<repo-dir>/<worktree-name>`. If the current directory is a linked worktree, find the main clone first with `git worktree list` (its first entry).
-- `repo <owner>/<repo>` (from Leo's dotfiles) clones into `<repo>/main` and `repo <owner>/<repo> --worktree <branch>` creates or reuses a worktree beside it. Prefer it when available.
+- Derive paths from the main clone: `<repo-dir>` is `$(dirname <main-clone>)` and a worktree goes at `<repo-dir>/<worktree-name>`. If the current directory is a linked worktree, find the main clone first with `git twig list` (its first entry).
+- `repo <owner>/<repo>` (from Leo's dotfiles) clones into `<repo>/main` and `repo <owner>/<repo> --worktree <branch>` creates or reuses a worktree beside it. Prefer it for cloning when available, but create worktrees with `git twig` as described below.
 
 Legacy layouts (a clone directly at `<owner>/<repo>/` with worktrees in `<repo>-worktrees/`) still exist. Do not move or re-clone them on your own; offer to migrate, and follow the existing layout for that repo until Leo agrees.
 
 ## Creating worktrees
 
-Before creating one, check `git worktree list` and inspect the target path. Reuse an existing worktree for that branch when appropriate; do not overwrite or delete a non-empty path.
+Create worktrees with `git twig` (see the git-twig skill), not `git worktree add`. Twig makes ordinary linked worktrees and clones the files with APFS copy-on-write, so new worktrees are quick and use little extra disk. After creation, use plain Git inside the worktree as usual.
 
-From the repo directory (the parent of `main/`), for a new branch, fetch first and base it on the fresh remote default branch, not a possibly stale local one:
+Before creating one, check `git twig list` and inspect the target path. Reuse an existing worktree for that branch when appropriate; do not overwrite or delete a non-empty path.
 
-```sh
-git -C main fetch origin
-git -C main worktree add --no-track -b feat/x ../feat-x origin/main
-```
-
-For an existing local branch:
+From the repo directory (the parent of `main/`), for a new branch, bring `main/` up to the fresh remote default branch, then branch from its `HEAD`. Twig only takes its copy-on-write path when the worktree is created at the source checkout's `HEAD` with an explicit `-b` or `--detach`:
 
 ```sh
-git -C main worktree add ../feat-x feat/x
+git -C main pull --ff-only
+git -C main twig add -b feat/x ../feat-x HEAD
 ```
 
-Note that `git -C main worktree add` resolves the path relative to `main/`, so `../feat-x` lands beside it. If the branch exists only on a remote, base the new local branch on that remote ref (`-b feat/x ../feat-x origin/feat/x`) instead of creating an unrelated branch. Then rebase it onto the default branch as below.
+If `main/` cannot fast-forward or is dirty, stop and tell Leo rather than branching from a stale base. For an experiment that only needs a scratch checkout, `git -C main twig add --detach ../exp-topic HEAD` works as well.
 
-After creation, verify with `git -C main worktree list` and `git -C <worktree-path> status --short --branch`.
+For an existing local branch, or a base other than `main/`'s `HEAD`, the same command still works but falls back to stock Git (no copy-on-write):
+
+```sh
+git -C main twig add ../feat-x feat/x
+```
+
+Note that `git -C main twig add` resolves the path relative to `main/`, so `../feat-x` lands beside it. If the branch exists only on a remote, base the new local branch on that remote ref (`-b feat/x ../feat-x origin/feat/x`) instead of creating an unrelated branch. Then rebase it onto the default branch as below.
+
+What twig copies, and what it doesn't:
+
+- Only committed tracked files. Uncommitted edits, untracked files, ignored files (`node_modules/`, `target/`, `.env`, build outputs) are **not** copied. Install dependencies and recreate local config in the new worktree as needed.
+- Tracked secrets are copied like any other tracked file.
+- It is not a sandbox: the worktree shares the repository with `main/` exactly like a `git worktree add` one.
+- Twig currently leaves `.git-twig-stage-*` directories in the repo directory next to `main/`. Leave them alone; don't delete them without asking Leo.
+- To see whether copy-on-write was used, prefix the command with `TWIG_TRACE=1`.
+
+If creation fails, inspect `git twig list --porcelain` and the paths `TWIG_TRACE=1` reports: a partial worktree may already be registered. Do not retry into the same path or delete it automatically; tell Leo.
+
+After creation, verify with `git -C main twig list` and `git -C <worktree-path> status --short --branch`.
 
 ## Keeping worktrees rebased
 
@@ -151,5 +165,5 @@ Always get explicit confirmation from Leo before performing any destructive oper
 
 - Do not move, rename, or repurpose the main clone to create a worktree.
 - Check for uncommitted changes before any operation that could affect a checkout; preserve user changes.
-- Before removing a worktree or branch, get explicit confirmation from Leo, then verify it is clean and its work is safely integrated or otherwise preserved. Never force-remove it or delete its directory blindly.
+- Before removing a worktree or branch, get explicit confirmation from Leo, then verify it is clean and its work is safely integrated or otherwise preserved. Remove worktrees with `git twig remove <path>`. Never force-remove, `git worktree prune`, or delete a directory (including twig staging directories) blindly.
 - Follow repository-specific instructions when they define a different layout or workflow.

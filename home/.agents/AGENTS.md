@@ -11,6 +11,14 @@ thoughtfully, and as correct as we can make them.
 When cloining repositories, opening branches, worktrees, etc, we use the
 leo-git skill.
 
+## Worktrees with twig
+
+Use `git twig` in place of `git worktree` to create worktrees (APFS
+copy-on-write, ordinary linked worktrees). Always pass an explicit `-b <branch>`
+or `--detach`, e.g. `git twig add -b agent/my-task ../my-task HEAD`. Only
+committed tracked files are copied, so install dependencies as needed. Follow
+the git-twig skill (`git twig --skill`) and ask before `git twig remove`.
+
 ## Communication
 
 We use Bottom-line Up-front communication style, following these rules:
@@ -26,6 +34,69 @@ We use Bottom-line Up-front communication style, following these rules:
 This lets us respect each other's time better, reduce friction to grasp
 direction and decisions quickly, and cut through the noise of lengthy
 paragraphs.
+
+## Never use `sleep`
+
+Never use `sleep` (or any fixed wait) in bash to wait for something. A blind
+wait either wastes time or cuts off too early, and it hides what is happening.
+
+Never wrap a watcher in `timeout` either: no `timeout 600 tail -f app.log`,
+`timeout 300 tail -f ... | grep -m1 ready`, or similar. A watcher does no work
+of its own, so the timeout is just a long blind wait: it holds the session
+until the deadline whenever the line it waits for never comes. Reserve
+`timeout` for commands that _do work_ and need a bounded time box, such as a
+build, a test run, or a network call that might hang.
+
+Instead, start the long-running command in the background with its output
+going to a log file, and run a foreground program that follows and parses that
+output. That gives us control over monitoring: we can stop as soon as the
+ready or done line appears, fail fast on an error line, report progress, and
+enforce our own deadline.
+
+Write that foreground program as a small TypeScript script rather than a
+`tail | grep` pipeline, so we have full control over how the logs are
+processed: matching several patterns, parsing structured lines, counting,
+summarising, choosing exit codes, and printing only what matters. For example:
+
+```sh
+server > /tmp/server.log 2>&1 &
+node watch-log.ts /tmp/server.log
+```
+
+```ts
+// watch-log.ts: follow a log with read streams until ready, an error, or a deadline.
+import { createReadStream } from "node:fs";
+import { watch } from "node:fs/promises";
+
+async function* follow(path: string, signal: AbortSignal): AsyncGenerator<string> {
+  const changes = watch(path, { signal })[Symbol.asyncIterator]();
+  let start = 0;
+  let rest = "";
+  while (true) {
+    for await (const chunk of createReadStream(path, { start, encoding: "utf8", signal })) {
+      start += Buffer.byteLength(chunk);
+      const lines = (rest + chunk).split("\n");
+      rest = lines.pop() ?? "";
+      yield* lines;
+    }
+    await changes.next();
+  }
+}
+
+const signal = AbortSignal.timeout(Number(process.argv[3] ?? 60_000));
+try {
+  for await (const line of follow(process.argv[2], signal)) {
+    if (/error/i.test(line)) { console.error(line); process.exit(1); }
+    if (/listening/.test(line)) { console.log(line); process.exit(0); }
+  }
+} catch (err) {
+  if (signal.aborted) { console.error("timed out waiting for server"); process.exit(2); }
+  throw err;
+}
+```
+
+Prefer a real readiness signal (a log line, a port, a health endpoint, a
+file) polled by that foreground program over any fixed delay.
 
 ## Never write evidence markdown
 
