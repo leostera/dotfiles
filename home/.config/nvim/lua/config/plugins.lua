@@ -2,6 +2,25 @@ return {
   -- Comments
   { "tpope/vim-commentary" },
 
+  -- Ask an agent to change the code at the cursor (,,a)
+  {
+    dir = "~/Developer/github.com/leostera/agent-mode.nvim/main",
+    name = "agent-mode.nvim",
+    keys = {
+      { "<leader><leader>a", "<Plug>(AgentMode)", mode = { "n", "x" }, desc = "Ask the agent" },
+    },
+    cmd = "AgentMode",
+    -- Loaded after startup, so agents you attach can find this Neovim.
+    event = "VeryLazy",
+    opts = {
+      -- Inside Axo, hand requests to the Session's pi; elsewhere spawn pi.
+      agent = vim.env.AXO_SESSION_ID and "axo" or "pi",
+      model = "claude-opus-5-5",
+      thinking = "default",
+      luamode = "allow",
+    },
+  },
+
   -- Fast file and content search
   {
     "dmtrKovalenko/fff",
@@ -13,7 +32,18 @@ return {
   },
 
   -- Status line
-  { "itchyny/lightline.vim" },
+  -- Statusline; unlike lightline it leaves floating windows alone
+  {
+    "nvim-lualine/lualine.nvim",
+    opts = {
+      options = {
+        theme = "auto",
+        icons_enabled = false,
+        section_separators = "",
+        component_separators = "|",
+      },
+    },
+  },
 
   -- Zen mode
   { "junegunn/goyo.vim" },
