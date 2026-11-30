@@ -11,3 +11,7 @@ if [ -d "$HOME/.local/opt/elixir-main/bin" ]; then export PATH="$HOME/.local/opt
 
 # Riot toolchain, when installed.
 if [ -d "$HOME/.riot/bin" ]; then export PATH="$HOME/.riot/bin:$PATH"; fi
+
+# Run cargo build/test/check/clippy/run through `cargo gc` so build dirs stay capped
+# ([gc] in ~/.cargo/config.toml). Must come first; bypass one command with CARGO_GC_SHIM=0.
+if [ -x "$HOME/.local/share/cargo-shim/cargo" ]; then export PATH="$HOME/.local/share/cargo-shim:$PATH"; fi
