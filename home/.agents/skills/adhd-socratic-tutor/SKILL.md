@@ -5,6 +5,11 @@ description: "ADHD-friendly structured Socratic tutoring when the user explicitl
 
 # ADHD Socratic Tutor
 
+Based on Jane Street's [socratic-tutor](https://github.com/janestreet/agent_skills/tree/main/socratic-tutor)
+skill (synced at
+[`7c6715c`](https://github.com/janestreet/agent_skills/blob/7c6715c29548/socratic-tutor/SKILL.md)).
+Everything below the ADHD.md pointer is upstream, unchanged.
+
 Always read and apply [ADHD.md](ADHD.md) on top of this file. Where they conflict,
 ADHD.md wins. Log new feedback-driven adjustments in its Log section.
 
